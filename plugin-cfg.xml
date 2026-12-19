@@ -1,0 +1,247 @@
+
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Config
+    WASPluginVersion="1.0"
+    Version="1.0">
+
+    <!-- ============================================== -->
+    <!-- 1. PLUG-IN LOGGING CONFIGURATION                -->
+    <!-- ============================================== -->
+
+    <Log
+        Name="/opt/IBM/HTTPServer/Plugins/logs/http_plugin.log"
+        LogLevel="Error"/>
+
+    <!-- ============================================== -->
+    <!-- 2. ESI CONFIGURATION                            -->
+    <!-- ============================================== -->
+
+    <ESIConfig
+        ESIEnable="true"
+        ESIMaxCacheSize="1024"
+        ESIInvalidationMonitor="false"/>
+
+    <!-- ============================================== -->
+    <!-- 3. MAIN BANKING CLUSTER                          -->
+    <!-- ============================================== -->
+
+    <ServerCluster
+        Name="Cluster_MAIN"
+        LoadBalance="Round Robin"
+        RetryInterval="60">
+
+        <Server Name="MainServer01">
+            <Transport
+                Hostname="was-node01.digistack.internal"
+                Port="9080"
+                Protocol="http"/>
+
+            <Transport
+                Hostname="was-node01.digistack.internal"
+                Port="9443"
+                Protocol="https"/>
+        </Server>
+
+        <Server Name="MainServer02">
+            <Transport
+                Hostname="was-node02"
+                Port="9080"
+                Protocol="http"/>
+
+            <Transport
+                Hostname="was-node02"
+                Port="9443"
+                Protocol="https"/>
+        </Server>
+
+    </ServerCluster>
+
+    <!-- ============================================== -->
+    <!-- 4. ATM BANKING CLUSTER                          -->
+    <!-- ============================================== -->
+
+    <ServerCluster
+        Name="Cluster_ATM"
+        LoadBalance="Round Robin"
+        RetryInterval="60">
+
+        <Server Name="ATMServer01">
+            <Transport
+                Hostname="was-node01.digistack.internal"
+                Port="9081"
+                Protocol="http"/>
+
+            <Transport
+                Hostname="was-node01.digistack.internal"
+                Port="9444"
+                Protocol="https"/>
+        </Server>
+
+        <Server Name="ATMServer02">
+            <Transport
+                Hostname="was-node02"
+                Port="9081"
+                Protocol="http"/>
+
+            <Transport
+                Hostname="was-node02"
+                Port="9444"
+                Protocol="https"/>
+        </Server>
+
+    </ServerCluster>
+
+    <!-- ============================================== -->
+    <!-- 5. PAYMENT BANKING CLUSTER                      -->
+    <!-- ============================================== -->
+
+    <ServerCluster
+        Name="Cluster_PAYMENT"
+        LoadBalance="Round Robin"
+        RetryInterval="60">
+
+        <Server Name="PaymentServer01">
+            <Transport
+                Hostname="was-node02"
+                Port="9082"
+                Protocol="http"/>
+
+            <Transport
+                Hostname="was-node02"
+                Port="9445"
+                Protocol="https"/>
+        </Server>
+
+        <Server Name="PaymentServer02">
+            <Transport
+                Hostname="was-node03"
+                Port="9082"
+                Protocol="http"/>
+
+            <Transport
+                Hostname="was-node03"
+                Port="9445"
+                Protocol="https"/>
+        </Server>
+
+    </ServerCluster>
+
+    <!-- ============================================== -->
+    <!-- 6. LOAN BANKING CLUSTER                         -->
+    <!-- ============================================== -->
+
+    <ServerCluster
+        Name="Cluster_LOAN"
+        LoadBalance="Round Robin"
+        RetryInterval="60">
+
+        <Server Name="LoanServer01">
+            <Transport
+                Hostname="was-node02"
+                Port="9083"
+                Protocol="http"/>
+
+            <Transport
+                Hostname="was-node02"
+                Port="9446"
+                Protocol="https"/>
+        </Server>
+
+        <Server Name="LoanServer02">
+            <Transport
+                Hostname="was-node03"
+                Port="9083"
+                Protocol="http"/>
+
+            <Transport
+                Hostname="was-node03"
+                Port="9446"
+                Protocol="https"/>
+        </Server>
+
+    </ServerCluster>
+
+    <!-- ============================================== -->
+    <!-- 7. MAIN BANKING URI GROUP                       -->
+    <!-- ============================================== -->
+
+    <UriGroup Name="UriGroup_MAIN">
+        <Uri Name="/*"/>
+    </UriGroup>
+
+    <!-- ============================================== -->
+    <!-- 8. ATM BANKING URI GROUP                        -->
+    <!-- ============================================== -->
+
+    <UriGroup Name="UriGroup_ATM">
+        <Uri Name="/atm"/>
+        <Uri Name="/atm/*"/>
+    </UriGroup>
+
+    <!-- ============================================== -->
+    <!-- 9. PAYMENT BANKING URI GROUP                    -->
+    <!-- ============================================== -->
+
+    <UriGroup Name="UriGroup_PAYMENT">
+        <Uri Name="/payment"/>
+        <Uri Name="/payment/*"/>
+    </UriGroup>
+
+    <!-- ============================================== -->
+    <!-- 10. LOAN BANKING URI GROUP                      -->
+    <!-- ============================================== -->
+
+    <UriGroup Name="UriGroup_LOAN">
+        <Uri Name="/loan"/>
+        <Uri Name="/loan/*"/>
+    </UriGroup>
+
+    <!-- ============================================== -->
+    <!-- 11. COMMON PUBLIC VIRTUAL HOST GROUP            -->
+    <!-- ============================================== -->
+
+    <VirtualHostGroup Name="VHGroup_DIGISTACK">
+
+        <VirtualHost Name="digistack.cloud:80"/>
+        <VirtualHost Name="digistack.cloud:443"/>
+
+    </VirtualHostGroup>
+
+    <!-- ============================================== -->
+    <!-- 12. MAIN BANKING ROUTE                          -->
+    <!-- ============================================== -->
+
+    <Route
+        ServerCluster="Cluster_MAIN"
+        UriGroup="UriGroup_MAIN"
+        VirtualHostGroup="VHGroup_DIGISTACK"/>
+
+    <!-- ============================================== -->
+    <!-- 13. ATM BANKING ROUTE                           -->
+    <!-- ============================================== -->
+
+    <Route
+        ServerCluster="Cluster_ATM"
+        UriGroup="UriGroup_ATM"
+        VirtualHostGroup="VHGroup_DIGISTACK"/>
+
+    <!-- ============================================== -->
+    <!-- 14. PAYMENT BANKING ROUTE                       -->
+    <!-- ============================================== -->
+
+    <Route
+        ServerCluster="Cluster_PAYMENT"
+        UriGroup="UriGroup_PAYMENT"
+        VirtualHostGroup="VHGroup_DIGISTACK"/>
+
+    <!-- ============================================== -->
+    <!-- 15. LOAN BANKING ROUTE                          -->
+    <!-- ============================================== -->
+
+    <Route
+        ServerCluster="Cluster_LOAN"
+        UriGroup="UriGroup_LOAN"
+        VirtualHostGroup="VHGroup_DIGISTACK"/>
+
+</Config>
