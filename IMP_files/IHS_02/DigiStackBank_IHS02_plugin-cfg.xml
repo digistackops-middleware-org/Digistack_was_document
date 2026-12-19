@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DigiStack Bank - production-style WebSphere Plug-in reference template
+  Target: WebSphere ND 9.0.5.28 / IHS 9.0.5 / RHEL 8.10
+
+  IMPORTANT - DO NOT deploy this hand-authored template as the final production
+  plugin-cfg.xml. Generate the authoritative file from the WebSphere DMGR using
+  the web-server definition for each IHS node. This template documents the
+  intended routing design only.
+
+  Values that MUST be confirmed/replaced from the actual cell:
+    * Server Name values: exact WebSphere cluster-member server names
+    * Transport Hostname values: actual backend member DNS names/IPs
+    * Transport Port values: actual WebContainer HTTPS transport ports
+    * HTTPS trust: plugin-key.kdb must trust the CA/signers for WAS HTTPS certs
+    * URI values: actual deployed web-module context roots
+    * CloneID / affinity: let WebSphere generation add the real CloneID values
+
+  Chosen network model for this template:
+    Customer over HTTPS to F5 (client TLS), then HTTPS re-encryption from F5 to IHS:443
+    IHS plug-in over HTTPS to the WebSphere member HTTPS transport
+
+  F5 must preserve the original Host header. The IHS listener receives TLS on
+  port 443, therefore VHostMatchingCompat=true matches the physical web-server
+  port. AppServerPortPreference=WebServerPort makes relative redirects use the
+  web-server port (443). Automatic 503 and server-I/O-timeout retries are
+  disabled in this template to avoid blindly replaying banking write requests;
+  applications must still implement transaction idempotency/reconciliation.
+
+  Hybrid routing behavior:
+    digistack.cloud         -> MAIN-Cluster; the main portal owns /, /atm,
+                               /payment and /loan UI paths in this baseline.
+    atm.digistack.cloud     -> ATM-Cluster
+    payment.digistack.cloud -> PAYMENT-Cluster
+    loan.digistack.cloud    -> LOAN-Cluster
+
+  The main portal calls PAYMENT/ATM/LOAN services through private internal APIs
+  unless a separate path-routing deployment is explicitly designed. The main
+  portal's /payment path is NOT automatically sent to PAYMENT-Cluster here.
+-->
+<Config ASDisableNagle="false"
+        AcceptAllContent="false"
+        AppServerPortPreference="WebServerPort"
+        HTTPMaxHeaders="300"
+        IgnoreDNSFailures="false"
+        RefreshInterval="120"
+        request503Retry="0"
+        ResponseChunkSize="64"
+        SSLConsolidate="true"
+        VHostMatchingCompat="true">
+
+    <Log Name="/opt/IBM/WebSphere/Plugins/logs/webserver2/http_plugin.log"
+         LogLevel="Error"/>
+
+    <Property Name="PluginInstallRoot" Value="/opt/IBM/WebSphere/Plugins"/>
+
+    <!-- WebSphere Plug-in virtual host matching: use the HTTPS listener port. -->
+    <VirtualHostGroup Name="VH_MAIN">
+        <VirtualHost Name="digistack.cloud:443"/>
+    </VirtualHostGroup>
+
+    <VirtualHostGroup Name="VH_ATM">
+        <VirtualHost Name="atm.digistack.cloud:443"/>
+    </VirtualHostGroup>
+
+    <VirtualHostGroup Name="VH_PAYMENT">
+        <VirtualHost Name="payment.digistack.cloud:443"/>
+    </VirtualHostGroup>
+
+    <VirtualHostGroup Name="VH_LOAN">
+        <VirtualHost Name="loan.digistack.cloud:443"/>
+    </VirtualHostGroup>
+
+    <!--
+      Illustrative server members below: two members per cluster are shown to
+      demonstrate HA/load-balancing. Replace them with the REAL member list.
+      Port 9443 is a common WAS HTTPS WebContainer port, NOT a guaranteed value.
+      Use the HTTPS transport port shown for each JVM in the DMGR console.
+
+      CloneID is intentionally not fabricated. The generated production file
+      must contain the real CloneID values when session affinity is enabled.
+    -->
+
+    <ServerCluster Name="MAIN-Cluster"
+                   CloneSeparatorChange="false"
+                   GetDWLMTable="true"
+                   IgnoreAffinityRequests="true"
+                   LoadBalance="Round-Robin"
+                   PostBufferSize="0"
+                   PostSizeLimit="-1"
+                   RemoveSpecialHeaders="true"
+                   RetryInterval="60"
+                   ServerIOTimeoutRetry="0">
+        <Server Name="MAIN_NODE01_SERVER1"
+                ConnectTimeout="5"
+                ExtendedHandshake="false"
+                LoadBalanceWeight="1"
+                MaxConnections="-1"
+                WaitForContinue="false">
+            <Transport Hostname="replace-main-member-01.digistack.internal" Port="9443" Protocol="https">
+                <Property Name="keyring" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.kdb"/>
+                <Property Name="stashfile" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.sth"/>
+            </Transport>
+        </Server>
+        <Server Name="MAIN_NODE02_SERVER1"
+                ConnectTimeout="5"
+                ExtendedHandshake="false"
+                LoadBalanceWeight="1"
+                MaxConnections="-1"
+                WaitForContinue="false">
+            <Transport Hostname="replace-main-member-02.digistack.internal" Port="9443" Protocol="https">
+                <Property Name="keyring" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.kdb"/>
+                <Property Name="stashfile" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.sth"/>
+            </Transport>
+        </Server>
+        <PrimaryServers>
+            <Server Name="MAIN_NODE01_SERVER1"/>
+            <Server Name="MAIN_NODE02_SERVER1"/>
+        </PrimaryServers>
+    </ServerCluster>
+
+    <ServerCluster Name="ATM-Cluster"
+                   CloneSeparatorChange="false"
+                   GetDWLMTable="true"
+                   IgnoreAffinityRequests="true"
+                   LoadBalance="Round-Robin"
+                   PostBufferSize="0"
+                   PostSizeLimit="-1"
+                   RemoveSpecialHeaders="true"
+                   RetryInterval="60"
+                   ServerIOTimeoutRetry="0">
+        <Server Name="ATM_NODE01_SERVER1"
+                ConnectTimeout="5"
+                ExtendedHandshake="false"
+                LoadBalanceWeight="1"
+                MaxConnections="-1"
+                WaitForContinue="false">
+            <Transport Hostname="replace-atm-member-01.digistack.internal" Port="9443" Protocol="https">
+                <Property Name="keyring" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.kdb"/>
+                <Property Name="stashfile" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.sth"/>
+            </Transport>
+        </Server>
+        <Server Name="ATM_NODE02_SERVER1"
+                ConnectTimeout="5"
+                ExtendedHandshake="false"
+                LoadBalanceWeight="1"
+                MaxConnections="-1"
+                WaitForContinue="false">
+            <Transport Hostname="replace-atm-member-02.digistack.internal" Port="9443" Protocol="https">
+                <Property Name="keyring" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.kdb"/>
+                <Property Name="stashfile" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.sth"/>
+            </Transport>
+        </Server>
+        <PrimaryServers>
+            <Server Name="ATM_NODE01_SERVER1"/>
+            <Server Name="ATM_NODE02_SERVER1"/>
+        </PrimaryServers>
+    </ServerCluster>
+
+    <ServerCluster Name="PAYMENT-Cluster"
+                   CloneSeparatorChange="false"
+                   GetDWLMTable="true"
+                   IgnoreAffinityRequests="true"
+                   LoadBalance="Round-Robin"
+                   PostBufferSize="0"
+                   PostSizeLimit="-1"
+                   RemoveSpecialHeaders="true"
+                   RetryInterval="60"
+                   ServerIOTimeoutRetry="0">
+        <Server Name="PAYMENT_NODE01_SERVER1"
+                ConnectTimeout="5"
+                ExtendedHandshake="false"
+                LoadBalanceWeight="1"
+                MaxConnections="-1"
+                WaitForContinue="false">
+            <Transport Hostname="replace-payment-member-01.digistack.internal" Port="9443" Protocol="https">
+                <Property Name="keyring" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.kdb"/>
+                <Property Name="stashfile" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.sth"/>
+            </Transport>
+        </Server>
+        <Server Name="PAYMENT_NODE02_SERVER1"
+                ConnectTimeout="5"
+                ExtendedHandshake="false"
+                LoadBalanceWeight="1"
+                MaxConnections="-1"
+                WaitForContinue="false">
+            <Transport Hostname="replace-payment-member-02.digistack.internal" Port="9443" Protocol="https">
+                <Property Name="keyring" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.kdb"/>
+                <Property Name="stashfile" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.sth"/>
+            </Transport>
+        </Server>
+        <PrimaryServers>
+            <Server Name="PAYMENT_NODE01_SERVER1"/>
+            <Server Name="PAYMENT_NODE02_SERVER1"/>
+        </PrimaryServers>
+    </ServerCluster>
+
+    <ServerCluster Name="LOAN-Cluster"
+                   CloneSeparatorChange="false"
+                   GetDWLMTable="true"
+                   IgnoreAffinityRequests="true"
+                   LoadBalance="Round-Robin"
+                   PostBufferSize="0"
+                   PostSizeLimit="-1"
+                   RemoveSpecialHeaders="true"
+                   RetryInterval="60"
+                   ServerIOTimeoutRetry="0">
+        <Server Name="LOAN_NODE01_SERVER1"
+                ConnectTimeout="5"
+                ExtendedHandshake="false"
+                LoadBalanceWeight="1"
+                MaxConnections="-1"
+                WaitForContinue="false">
+            <Transport Hostname="replace-loan-member-01.digistack.internal" Port="9443" Protocol="https">
+                <Property Name="keyring" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.kdb"/>
+                <Property Name="stashfile" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.sth"/>
+            </Transport>
+        </Server>
+        <Server Name="LOAN_NODE02_SERVER1"
+                ConnectTimeout="5"
+                ExtendedHandshake="false"
+                LoadBalanceWeight="1"
+                MaxConnections="-1"
+                WaitForContinue="false">
+            <Transport Hostname="replace-loan-member-02.digistack.internal" Port="9443" Protocol="https">
+                <Property Name="keyring" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.kdb"/>
+                <Property Name="stashfile" Value="/opt/IBM/WebSphere/Plugins/config/webserver2/plugin-key.sth"/>
+            </Transport>
+        </Server>
+        <PrimaryServers>
+            <Server Name="LOAN_NODE01_SERVER1"/>
+            <Server Name="LOAN_NODE02_SERVER1"/>
+        </PrimaryServers>
+    </ServerCluster>
+
+    <!--
+      The syllabus defines the customer-visible channel pages as paths on the
+      MAIN portal. In this baseline, these paths remain owned by MAIN-Cluster:
+        https://digistack.cloud/atm
+        https://digistack.cloud/payment
+        https://digistack.cloud/loan
+      The MAIN application calls channel services through private REST/SOAP APIs.
+      This avoids accidentally routing a portal UI path to a different cluster.
+
+      If the deployed design changes so that /atm, /payment and /loan are separate
+      WebSphere web modules with those exact context roots on the same hostname,
+      create dedicated UriGroups and Routes for those paths in a separately
+      tested change. Do not simply add /* for all channel clusters.
+    -->
+
+    <!-- Root-context assumption: each dedicated subdomain application is deployed at context root /. -->
+    <UriGroup Name="MAIN-ROOT-URIS">
+        <Uri Name="/"/>
+        <Uri Name="/*"/>
+    </UriGroup>
+
+    <UriGroup Name="ATM-ROOT-URIS">
+        <Uri Name="/"/>
+        <Uri Name="/*"/>
+    </UriGroup>
+
+    <UriGroup Name="PAYMENT-ROOT-URIS">
+        <Uri Name="/"/>
+        <Uri Name="/*"/>
+    </UriGroup>
+
+    <UriGroup Name="LOAN-ROOT-URIS">
+        <Uri Name="/"/>
+        <Uri Name="/*"/>
+    </UriGroup>
+
+    <Route ServerCluster="MAIN-Cluster"
+           UriGroup="MAIN-ROOT-URIS"
+           VirtualHostGroup="VH_MAIN"/>
+
+    <Route ServerCluster="ATM-Cluster"
+           UriGroup="ATM-ROOT-URIS"
+           VirtualHostGroup="VH_ATM"/>
+
+    <Route ServerCluster="PAYMENT-Cluster"
+           UriGroup="PAYMENT-ROOT-URIS"
+           VirtualHostGroup="VH_PAYMENT"/>
+
+    <Route ServerCluster="LOAN-Cluster"
+           UriGroup="LOAN-ROOT-URIS"
+           VirtualHostGroup="VH_LOAN"/>
+
+</Config>
