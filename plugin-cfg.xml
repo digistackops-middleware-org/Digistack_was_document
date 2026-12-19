@@ -1,111 +1,211 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
+
 <!--
-  DigiStack Bank - Design 1 - ROUTING REFERENCE TEMPLATE ONLY.
+  DigiStack Bank - Design 1
+  WebSphere Plug-in Routing Reference Template
 
-  NOT DEPLOYABLE. Do not copy this file over a real plugin-cfg.xml.
-  Generate the authoritative plugin-cfg.xml from the WebSphere ND 9.0.5.28
-  DMGR for each registered web-server definition (assumed: webserver1 and
-  webserver2). The generated file contains additional cell-specific settings,
-  real transport endpoints, session affinity/clone IDs, and generated values.
+  NOT DEPLOYABLE.
+  Generate the authoritative plugin-cfg.xml from WebSphere ND DMGR.
 
-  Design 1:
-    main.digistack.cloud:443    + /main/*    -> MainCluster
-    atm.digistack.cloud:443     + /atm/*     -> ATMCluster
-    payment.digistack.cloud:443 + /payment/* -> PaymentCluster
-    loan.digistack.cloud:443    + /loan/*    -> LoanCluster
+  Architecture:
+  F5 HTTPS :443
+      |
+  IHS HTTP :80
+      |
+  WebSphere Plug-in
+      |
+  WebSphere Cluster JVMs
 
-  TLS-offload assumption:
-    F5 terminates HTTPS :443 and forwards HTTP to IHS :80.
-    IHS sets ihs-force-https=1 and ssl-map-mode=offload based on a trusted
-    X-Forwarded-Proto: https header. This allows plug-in/WebSphere Virtual Host
-    matching to use external port 443 while IHS->WAS remains HTTP.
+  TLS offload:
+  F5 terminates HTTPS.
+  IHS-to-WAS transport uses HTTP in this design.
 
-  PLACEHOLDERS TO REPLACE/VERIFY IN THE DMGR-GENERATED FILE:
-    REPLACE_*_JVM*_FQDN - actual internal hostname/IP of each JVM
-    Port 9080             - illustrative only; verify every JVM HTTP transport
-    PLUGIN_LOG_PATH       - use webserver1 or webserver2 log directory
-
-  WebSphere mappings expected before generation:
-    MainBanking.war   -> VH_MAIN   -> MainCluster   -> context root /main
-    ATMBanking.war    -> VH_ATM    -> ATMCluster    -> context root /atm
-    PaymentBanking.war-> VH_PAYMENT-> PaymentCluster-> context root /payment
-    LoanBanking.war   -> VH_LOAN   -> LoanCluster   -> context root /loan
-
-  Do not hand-maintain this XML. Use it only to understand the route structure.
+  IMPORTANT:
+  Clone IDs below are illustrative placeholders.
+  Replace them with actual DMGR-generated Clone IDs.
+  Backend hostnames and ports must also be verified.
 -->
-<Config RefreshInterval="60" VHostMatchingCompat="false">
 
-    <Log Name="PLUGIN_LOG_PATH/http_plugin.log" LogLevel="Error"/>
+<Config RefreshInterval="60"
+        VHostMatchingCompat="false">
 
+    <!-- PLUGIN LOGGING -->
+    <Log Name="PLUGIN_LOG_PATH/http_plugin.log"
+         LogLevel="Error"/>
+
+    <!-- MAIN BANKING VIRTUAL HOST -->
     <VirtualHostGroup Name="MAIN_VHOSTS">
         <VirtualHost Name="main.digistack.cloud:443"/>
     </VirtualHostGroup>
+
+    <!-- ATM VIRTUAL HOST -->
     <VirtualHostGroup Name="ATM_VHOSTS">
         <VirtualHost Name="atm.digistack.cloud:443"/>
     </VirtualHostGroup>
+
+    <!-- PAYMENT VIRTUAL HOST -->
     <VirtualHostGroup Name="PAYMENT_VHOSTS">
         <VirtualHost Name="payment.digistack.cloud:443"/>
     </VirtualHostGroup>
+
+    <!-- LOAN VIRTUAL HOST -->
     <VirtualHostGroup Name="LOAN_VHOSTS">
         <VirtualHost Name="loan.digistack.cloud:443"/>
     </VirtualHostGroup>
 
+
+    <!-- MAIN BANKING URI -->
     <UriGroup Name="MAIN_URIS">
         <Uri Name="/main"/>
         <Uri Name="/main/*"/>
     </UriGroup>
+
+    <!-- ATM URI -->
     <UriGroup Name="ATM_URIS">
         <Uri Name="/atm"/>
         <Uri Name="/atm/*"/>
     </UriGroup>
+
+    <!-- PAYMENT URI -->
     <UriGroup Name="PAYMENT_URIS">
         <Uri Name="/payment"/>
         <Uri Name="/payment/*"/>
     </UriGroup>
+
+    <!-- LOAN URI -->
     <UriGroup Name="LOAN_URIS">
         <Uri Name="/loan"/>
         <Uri Name="/loan/*"/>
     </UriGroup>
 
-    <ServerCluster Name="MainCluster" LoadBalance="Round-Robin">
-        <Server Name="MainCluster_member1">
-            <Transport Hostname="REPLACE_MAIN_JVM1_FQDN" Port="9080" Protocol="HTTP"/>
+
+    <!-- ========================================= -->
+    <!-- MAIN BANKING CLUSTER                      -->
+    <!-- ========================================= -->
+
+    <ServerCluster Name="MainCluster"
+                   LoadBalance="Round-Robin"
+                   RetryInterval="60">
+
+        <Server Name="MainCluster_member1"
+                CloneID="REPLACE_WITH_ACTUAL_MAIN_JVM1_CLONE_ID">
+
+            <Transport Hostname="REPLACE_MAIN_JVM1_FQDN"
+                       Port="9080"
+                       Protocol="HTTP"/>
         </Server>
-        <Server Name="MainCluster_member2">
-            <Transport Hostname="REPLACE_MAIN_JVM2_FQDN" Port="9080" Protocol="HTTP"/>
+
+        <Server Name="MainCluster_member2"
+                CloneID="REPLACE_WITH_ACTUAL_MAIN_JVM2_CLONE_ID">
+
+            <Transport Hostname="REPLACE_MAIN_JVM2_FQDN"
+                       Port="9080"
+                       Protocol="HTTP"/>
         </Server>
+
     </ServerCluster>
 
-    <ServerCluster Name="ATMCluster" LoadBalance="Round-Robin">
-        <Server Name="ATMCluster_member1">
-            <Transport Hostname="REPLACE_ATM_JVM1_FQDN" Port="9080" Protocol="HTTP"/>
+
+    <!-- ========================================= -->
+    <!-- ATM BANKING CLUSTER                       -->
+    <!-- ========================================= -->
+
+    <ServerCluster Name="ATMCluster"
+                   LoadBalance="Round-Robin"
+                   RetryInterval="60">
+
+        <Server Name="ATMCluster_member1"
+                CloneID="REPLACE_WITH_ACTUAL_ATM_JVM1_CLONE_ID">
+
+            <Transport Hostname="REPLACE_ATM_JVM1_FQDN"
+                       Port="9080"
+                       Protocol="HTTP"/>
         </Server>
-        <Server Name="ATMCluster_member2">
-            <Transport Hostname="REPLACE_ATM_JVM2_FQDN" Port="9080" Protocol="HTTP"/>
+
+        <Server Name="ATMCluster_member2"
+                CloneID="REPLACE_WITH_ACTUAL_ATM_JVM2_CLONE_ID">
+
+            <Transport Hostname="REPLACE_ATM_JVM2_FQDN"
+                       Port="9080"
+                       Protocol="HTTP"/>
         </Server>
+
     </ServerCluster>
 
-    <ServerCluster Name="PaymentCluster" LoadBalance="Round-Robin">
-        <Server Name="PaymentCluster_member1">
-            <Transport Hostname="REPLACE_PAYMENT_JVM1_FQDN" Port="9080" Protocol="HTTP"/>
+
+    <!-- ========================================= -->
+    <!-- PAYMENT CLUSTER                           -->
+    <!-- ========================================= -->
+
+    <ServerCluster Name="PaymentCluster"
+                   LoadBalance="Round-Robin"
+                   RetryInterval="60">
+
+        <Server Name="PaymentCluster_member1"
+                CloneID="REPLACE_WITH_ACTUAL_PAYMENT_JVM1_CLONE_ID">
+
+            <Transport Hostname="REPLACE_PAYMENT_JVM1_FQDN"
+                       Port="9080"
+                       Protocol="HTTP"/>
         </Server>
-        <Server Name="PaymentCluster_member2">
-            <Transport Hostname="REPLACE_PAYMENT_JVM2_FQDN" Port="9080" Protocol="HTTP"/>
+
+        <Server Name="PaymentCluster_member2"
+                CloneID="REPLACE_WITH_ACTUAL_PAYMENT_JVM2_CLONE_ID">
+
+            <Transport Hostname="REPLACE_PAYMENT_JVM2_FQDN"
+                       Port="9080"
+                       Protocol="HTTP"/>
         </Server>
+
     </ServerCluster>
 
-    <ServerCluster Name="LoanCluster" LoadBalance="Round-Robin">
-        <Server Name="LoanCluster_member1">
-            <Transport Hostname="REPLACE_LOAN_JVM1_FQDN" Port="9080" Protocol="HTTP"/>
+
+    <!-- ========================================= -->
+    <!-- LOAN CLUSTER                              -->
+    <!-- ========================================= -->
+
+    <ServerCluster Name="LoanCluster"
+                   LoadBalance="Round-Robin"
+                   RetryInterval="60">
+
+        <Server Name="LoanCluster_member1"
+                CloneID="REPLACE_WITH_ACTUAL_LOAN_JVM1_CLONE_ID">
+
+            <Transport Hostname="REPLACE_LOAN_JVM1_FQDN"
+                       Port="9080"
+                       Protocol="HTTP"/>
         </Server>
-        <Server Name="LoanCluster_member2">
-            <Transport Hostname="REPLACE_LOAN_JVM2_FQDN" Port="9080" Protocol="HTTP"/>
+
+        <Server Name="LoanCluster_member2"
+                CloneID="REPLACE_WITH_ACTUAL_LOAN_JVM2_CLONE_ID">
+
+            <Transport Hostname="REPLACE_LOAN_JVM2_FQDN"
+                       Port="9080"
+                       Protocol="HTTP"/>
         </Server>
+
     </ServerCluster>
 
-    <Route ServerCluster="MainCluster" UriGroup="MAIN_URIS" VirtualHostGroup="MAIN_VHOSTS"/>
-    <Route ServerCluster="ATMCluster" UriGroup="ATM_URIS" VirtualHostGroup="ATM_VHOSTS"/>
-    <Route ServerCluster="PaymentCluster" UriGroup="PAYMENT_URIS" VirtualHostGroup="PAYMENT_VHOSTS"/>
-    <Route ServerCluster="LoanCluster" UriGroup="LOAN_URIS" VirtualHostGroup="LOAN_VHOSTS"/>
+
+    <!-- ========================================= -->
+    <!-- ROUTING                                   -->
+    <!-- ========================================= -->
+
+    <Route ServerCluster="MainCluster"
+           UriGroup="MAIN_URIS"
+           VirtualHostGroup="MAIN_VHOSTS"/>
+
+    <Route ServerCluster="ATMCluster"
+           UriGroup="ATM_URIS"
+           VirtualHostGroup="ATM_VHOSTS"/>
+
+    <Route ServerCluster="PaymentCluster"
+           UriGroup="PAYMENT_URIS"
+           VirtualHostGroup="PAYMENT_VHOSTS"/>
+
+    <Route ServerCluster="LoanCluster"
+           UriGroup="LOAN_URIS"
+           VirtualHostGroup="LOAN_VHOSTS"/>
 
 </Config>
